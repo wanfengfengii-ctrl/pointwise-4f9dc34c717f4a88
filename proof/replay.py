@@ -17,8 +17,8 @@ class ProofHistoryError(RuntimeError):
     pass
 
 
-def replay_proof(edition, confirmations):
-    candidates = initial_candidates(edition)
+def replay_proof(edition, confirmations, *, initial=None):
+    candidates = initial if initial is not None else initial_candidates(edition)
     actions = {action.id: action for action in edition.draft.actions}
     used = set()
     for position, event in enumerate(confirmations, start=1):

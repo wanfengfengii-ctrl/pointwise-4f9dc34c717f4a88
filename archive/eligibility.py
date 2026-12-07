@@ -17,8 +17,8 @@ class EligibleWork:
     steps: tuple[FiledStep, ...]
 
 
-def check_eligibility(database, work_id):
-    proof = load_proof(database, work_id)
+def check_eligibility(database, work_id, *, seed=None):
+    proof = load_proof(database, work_id, seed=seed)
     if proof.pending is not None:
         raise IneligibleWork(f'原指令 {proof.pending.id} 仍待结，请先回填现场结果')
     if not proof.complete:

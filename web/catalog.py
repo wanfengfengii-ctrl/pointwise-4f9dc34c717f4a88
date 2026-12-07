@@ -43,6 +43,14 @@ def show_catalog(database, selected='', *, submitted=None, message='', error='',
 <label>固定版<select name="edition" required>{options}</select></label>
 <label>课次<input name="class" maxlength="80" required></label>
 <label>试压件号<input name="work" maxlength="80" required></label><button>打开试压台</button></form>
+<h2>双色夹开件（检窗）</h2><form id="clip-open-form" action="/clip/open" method="post">
+<label>固定版<select name="edition" required>{options}</select></label>
+<label>课次<input name="class" maxlength="80" required></label>
+<label>试压件号<input name="work" maxlength="80" required></label>
+<label>非空检窗格（JSON 格数组，零基 [x,y]，无重复）
+<textarea name="window" rows="2" required placeholder='[[0,0],[2,0],[0,2],[2,2]]'></textarea></label>
+<p class="clip-hint">开件时按每种完整检窗读数预定红/蓝夹色：相同读数同色，每色涵盖的实况都须有可走完的共用走法；有解才开件，无解返回 409 且不留件。</p>
+<button>开件并预定夹色</button></form>
 <h2>课次复核</h2><form id="class-form" action="/class" method="get">
 <label>课次<input name="class" maxlength="80" required></label><button>查看已封样件</button></form>
 </section></div>''', status=status, notice=message, error=error)

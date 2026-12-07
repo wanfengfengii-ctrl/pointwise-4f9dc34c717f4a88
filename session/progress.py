@@ -32,7 +32,7 @@ class ProgressView:
     status: str
 
 
-def load_proof(database, work_id):
+def load_proof(database, work_id, *, seed=None):
     with transaction(database):
         store = SessionStore(database)
         work = store.get_work(work_id)
@@ -43,12 +43,12 @@ def load_proof(database, work_id):
         pending = store.pending_instruction(work_id)
         if pending is not None and (pending.edition_id != edition.id or pending.before_position != len(confirmations)):
             raise ProofHistoryError('待结指令与本件实压前缀不一致')
-        candidates = replay_proof(edition, confirmations)
+        candidates = replay_proof(edition, confirmations, initial=seed)
         return ProofSnapshot(work, edition, confirmations, candidates, pending)
 
 
-def get_progress(database, work_id):
-    snapshot = load_proof(database, work_id)
+def get_progress(database, work_id, *, seed=None):
+    snapshot = load_proof(database, work_id, seed=seed)
     if snapshot.pending is not None:
         return ProgressView(snapshot, 'pending')
     guidance = next_action(snapshot.edition, snapshot.candidates)

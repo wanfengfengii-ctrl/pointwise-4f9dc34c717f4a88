@@ -17,12 +17,12 @@ class IssueResult:
     instruction: Instruction | None = None
 
 
-def issue_step(database, work_id, request_id=None):
+def issue_step(database, work_id, request_id=None, *, seed=None):
     if request_id is not None and not valid_label(request_id):
         raise IssueInputError('表单请求号无效，请从当前试压台重新领取')
     with transaction(database, write=True):
         store = SessionStore(database)
-        snapshot = load_proof(database, work_id)
+        snapshot = load_proof(database, work_id, seed=seed)
         if snapshot.pending is not None:
             if request_id is not None:
                 store.remember_issue_request(work_id, request_id, snapshot.pending.id)

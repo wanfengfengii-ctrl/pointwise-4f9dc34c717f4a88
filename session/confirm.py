@@ -19,7 +19,7 @@ class ConfirmationResult:
     replayed: bool
 
 
-def confirm_instruction(database, work_id, instruction_id, outcome, reading=None):
+def confirm_instruction(database, work_id, instruction_id, outcome, reading=None, *, seed=None):
     with transaction(database, write=True):
         store = SessionStore(database)
         if store.get_work(work_id) is None:
@@ -37,7 +37,7 @@ def confirm_instruction(database, work_id, instruction_id, outcome, reading=None
                 raise ConfirmationConflict('原指令已有不同实压读数')
             return ConfirmationResult(original.receipt, replayed=True)
 
-        snapshot = load_proof(database, work_id)
+        snapshot = load_proof(database, work_id, seed=seed)
         if snapshot.pending != original:
             raise ConfirmationConflict('该指令已不是本件待办')
         position = original.before_position

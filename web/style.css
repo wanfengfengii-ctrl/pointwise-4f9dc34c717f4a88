@@ -29,5 +29,11 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .notice, .error { padding: .75rem 1rem; border-left: .3rem solid; border-radius: .2rem; }
 .notice { background: #e2eee2; color: #193d2e; }
 .error { background: #f9e6db; color: #752a1c; }
+.clip-credential { border-left: .35rem solid #ad5e24; background: #fdf3e7; padding: .6rem 1rem; border-radius: .25rem; margin: .8rem 0; }
+.clip-credential p { margin: .25rem 0; }
+.clip-seal { border-left: .35rem solid #214c3e; background: #eaf0e9; padding: .6rem 1rem; border-radius: .25rem; }
+.clip-hint { color: var(--muted); font-size: .92rem; }
+[data-color="red"] .clip-color { color: #b3261e; }
+[data-color="blue"] .clip-color { color: #1a5fb4; }
 code { overflow-wrap: anywhere; }
 @media (max-width: 48rem) { .columns { grid-template-columns: 1fr; } section { padding: 1rem; } }

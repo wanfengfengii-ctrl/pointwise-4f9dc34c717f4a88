@@ -68,12 +68,76 @@ def check_v1():
             live.stop()
 
 
+def check_clips():
+    """走一遍 CLIPS.md 的双色夹课堂样板：对角窗拒件、全角窗开件与办结封样。"""
+    with TemporaryDirectory(prefix='clip-example-clips-') as folder:
+        live = LiveClass(Path(folder) / 'classroom.sqlite3')
+        try:
+            live.start()
+            home = live.request('/')
+            saved = live.submit(home, 'edition-form', operation='freeze',
+                                layout=json.dumps(LAYOUT, ensure_ascii=False))
+            assert saved.status == 200, saved.body
+            added = edition_ids(saved) - edition_ids(home)
+            assert len(added) == 1, saved.body
+            edition = added.pop()
+
+            rejected = live.request('/clip/open', method='POST', edition=edition,
+                                     **{'class': '四角夹课堂'}, work='对角拒件',
+                                     window=json.dumps(WINDOWS['diagonal']))
+            assert rejected.status == 409, rejected.body
+            assert live.request('/clip/inspect', work='对角拒件').status == 404
+
+            work = '全角夹件'
+            opened = live.request('/clip/open', method='POST', edition=edition,
+                                 **{'class': '四角夹课堂'}, work=work,
+                                 window=json.dumps(WINDOWS['full']))
+            assert opened.status == 200, opened.body
+            receipt = live.request('/clip/inspect', method='POST', work=work,
+                                   reading=json.dumps(READINGS['full']['A']))
+            assert receipt.status == 200, receipt.body
+            credential = receipt.one('data-handoff')
+            handoff = credential['data-handoff']
+            color = credential['data-color']
+            assert receipt.one('data-color')['data-color'] == color
+
+            progress = live.request('/progress', work=work, handoff=handoff)
+            assert progress.status == 200
+            assert progress.one('data-status')['data-status'] in ('ready', 'pending')
+            card = live.submit(progress, 'issue-form')
+            action = card.one('data-instruction')['data-action']
+            assert action == 'FAC', action
+            pressed = live.submit(card, 'pressed-form', reading='[]')
+            assert pressed.status == 200, pressed.body
+            done = live.request('/progress', work=work, handoff=handoff)
+            assert done.one('data-status')['data-status'] == 'complete', done.body
+            sealed = live.submit(done, 'seal-form')
+            assert sealed.status == 200, sealed.body
+            seal_credential = sealed.one('data-handoff')
+            assert seal_credential['data-handoff'] == handoff
+            assert seal_credential['data-color'] == color
+            steps = sealed.with_attribute('data-step')
+            assert [[node['data-action'], json.loads(node['data-reading'])] for node in steps] == [['FAC', []]]
+            listing = live.request('/class', **{'class': '四角夹课堂'})
+            assert listing.one('data-count')['data-count'] == '1'
+            print(json.dumps({'edition': edition, 'work': work, 'window': 'full',
+                              'reading': READINGS['full']['A'], 'color': color,
+                              'handoff': handoff, 'action': action,
+                              'steps': [['FAC', []]], 'diagonal_rejected': 409},
+                             ensure_ascii=False))
+        finally:
+            live.stop()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check-v1', action='store_true', help='check ordinary work through its HTTP forms')
+    parser.add_argument('--check-clips', action='store_true', help='check the two-color clip classroom flow over HTTP')
     args = parser.parse_args()
     if args.check_v1:
         check_v1()
+    elif args.check_clips:
+        check_clips()
     else:
         print(json.dumps({'layout': LAYOUT, 'windows': WINDOWS, 'readings': READINGS},
                          ensure_ascii=False, indent=2))

@@ -9,10 +9,11 @@ from archive.records import ArchiveStore
 from catalog.editions import EditionNotFound
 from catalog.examples import seed_examples
 from catalog.records import EditionStore
+from clip.records import ClipStore
 from session.progress import WorkNotFound
 from session.records import InstructionNotFound, SessionStore
 from storage import connect, transaction
-from web import catalog, instructions, observations, specimens
+from web import catalog, clips, instructions, observations, specimens
 from web.pages import RequestError, Response, link, page, positive_id
 
 
@@ -27,6 +28,7 @@ def initialize_database(path):
             EditionStore(database).initialize()
             SessionStore(database).initialize()
             ArchiveStore(database).initialize()
+            ClipStore(database).initialize()
         return seed_examples(database)
 
 
@@ -34,9 +36,13 @@ def _get(database, route, fields):
     if route == '/':
         return catalog.show_catalog(database, fields.get('draft', ''))
     if route == '/progress':
-        return instructions.show_progress(database, fields.get('work', ''))
+        return instructions.show_progress(database, fields.get('work', ''), fields.get('handoff', ''))
     if route == '/observation':
-        return observations.show_observation(database, fields.get('work', ''), positive_id(fields, 'instruction'))
+        return observations.show_observation(
+            database, fields.get('work', ''), positive_id(fields, 'instruction'),
+            fields.get('handoff', ''))
+    if route == '/clip/inspect':
+        return clips.show_inspect(database, fields.get('work', ''))
     if route == '/class':
         return specimens.show_class_index(database, fields.get('class', ''))
     if route == '/specimen':
@@ -47,6 +53,8 @@ def _get(database, route, fields):
 POST_ROUTES = {
     '/edition': catalog.submit_edition,
     '/open': catalog.submit_open,
+    '/clip/open': clips.submit_open,
+    '/clip/inspect': clips.submit_inspect,
     '/issue': instructions.submit_issue,
     '/observation': observations.submit_observation,
     '/seal': specimens.submit_seal,
